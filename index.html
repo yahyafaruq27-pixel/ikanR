@@ -2,158 +2,50 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🐟 Ikan Makan Ikan</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🐟 Ikan Makan Ikan - Enhanced</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            user-select: none;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        body { overflow: hidden; background: #000; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; touch-action: none; }
+        canvas { display: block; width: 100vw; height: 100vh; }
 
-        body {
-            overflow: hidden;
-            background: #000;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
+        #ui-overlay { position: absolute; top: 0; left: 0; width: 100%; pointer-events: none; z-index: 10; }
+        #hud { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: linear-gradient(to bottom, rgba(0,0,0,0.6), transparent); }
+        #hud div { color: white; font-size: 16px; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); }
+        #hud .score { font-size: 20px; font-weight: bold; color: #FFD700; }
+        #hud .level { font-size: 18px; color: #00FFAA; }
+        .size-bar-container { width: 160px; height: 12px; background: rgba(255,255,255,0.2); border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.3); }
+        .size-bar { height: 100%; background: linear-gradient(to right, #00FFAA, #00CCFF); border-radius: 10px; transition: width 0.2s ease; }
 
-        canvas {
-            display: block;
-        }
+        #joystick-container { position: fixed; bottom: 30px; left: 30px; width: 120px; height: 120px; pointer-events: all; z-index: 15; touch-action: none; }
+        #joystick-base { width: 100%; height: 100%; border-radius: 50%; background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.3); position: relative; backdrop-filter: blur(4px); }
+        #joystick-knob { position: absolute; top: 50%; left: 50%; width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #00AAFF, #0088DD); transform: translate(-50%, -50%); box-shadow: 0 4px 12px rgba(0,0,0,0.4); transition: transform 0.05s; }
 
-        #ui-overlay {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            pointer-events: none;
-            z-index: 10;
-        }
+        #settings-btn { position: fixed; top: 15px; right: 15px; width: 40px; height: 40px; background: rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; color: white; font-size: 20px; cursor: pointer; pointer-events: all; z-index: 16; display: flex; align-items: center; justify-content: center; }
+        #settings-panel { position: fixed; top: 60px; right: 15px; background: rgba(0,20,40,0.9); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); pointer-events: all; z-index: 16; display: none; min-width: 220px; backdrop-filter: blur(8px); }
+        #settings-panel h3 { color: #00FFAA; margin-bottom: 15px; font-size: 18px; text-align: center; }
+        .setting-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: #AADDFF; font-size: 14px; }
+        .setting-row input[type="range"] { width: 100px; }
+        .setting-row button { background: #0088AA; color: white; border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+        .setting-row button.active { background: #00CC66; }
 
-        #hud {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 15px 25px;
-            background: linear-gradient(to bottom, rgba(0,0,0,0.5), transparent);
-        }
+        #start-screen, #gameover-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: rgba(0, 10, 30, 0.85); z-index: 20; pointer-events: all; }
+        #gameover-screen { display: none; }
+        .screen-title { font-size: clamp(28px, 5vw, 52px); color: #00FFAA; text-shadow: 0 0 20px rgba(0,255,170,0.5), 3px 3px 6px rgba(0,0,0,0.8); margin-bottom: 10px; text-align: center; }
+        .screen-subtitle { font-size: clamp(14px, 3vw, 20px); color: #AADDFF; margin-bottom: 25px; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); text-align: center; padding: 0 20px; }
+        .screen-emoji { font-size: 70px; margin-bottom: 15px; }
+        .btn { padding: 14px 45px; font-size: 20px; font-weight: bold; color: white; background: linear-gradient(135deg, #00AA66, #0088AA); border: none; border-radius: 50px; cursor: pointer; pointer-events: all; transition: all 0.2s; box-shadow: 0 5px 15px rgba(0,170,100,0.4); text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+        .btn:hover { transform: scale(1.05); }
+        .btn:active { transform: scale(0.98); }
+        .instructions { margin-top: 20px; color: #88BBDD; font-size: clamp(12px, 2.5vw, 14px); text-align: center; line-height: 1.6; text-shadow: 1px 1px 3px rgba(0,0,0,0.8); max-width: 90%; }
+        #final-score { font-size: 28px; color: #FFD700; margin: 12px 0; text-shadow: 0 0 10px rgba(255,215,0,0.5); text-align: center; }
+        #final-size { font-size: 16px; color: #00FFAA; margin-bottom: 20px; text-align: center; }
 
-        #hud div {
-            color: white;
-            font-size: 18px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
-        }
-
-        #hud .score {
-            font-size: 24px;
-            font-weight: bold;
-            color: #FFD700;
-        }
-
-        #hud .level {
-            font-size: 20px;
-            color: #00FFAA;
-        }
-
-        #hud .size-bar-container {
-            width: 200px;
-            height: 16px;
-            background: rgba(255,255,255,0.2);
-            border-radius: 10px;
-            overflow: hidden;
-            border: 2px solid rgba(255,255,255,0.4);
-        }
-
-        #hud .size-bar {
-            height: 100%;
-            background: linear-gradient(to right, #00FFAA, #00CCFF);
-            border-radius: 10px;
-            transition: width 0.3s ease;
-        }
-
-        #start-screen, #gameover-screen {
-            position: absolute;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            background: rgba(0, 10, 30, 0.85);
-            z-index: 20;
-            pointer-events: all;
-        }
-
-        #gameover-screen {
-            display: none;
-        }
-
-        .screen-title {
-            font-size: 52px;
-            color: #00FFAA;
-            text-shadow: 0 0 20px rgba(0,255,170,0.5), 3px 3px 6px rgba(0,0,0,0.8);
-            margin-bottom: 10px;
-        }
-
-        .screen-subtitle {
-            font-size: 20px;
-            color: #AADDFF;
-            margin-bottom: 30px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
-        }
-
-        .screen-emoji {
-            font-size: 80px;
-            margin-bottom: 20px;
-        }
-
-        .btn {
-            padding: 15px 50px;
-            font-size: 22px;
-            font-weight: bold;
-            color: white;
-            background: linear-gradient(135deg, #00AA66, #0088AA);
-            border: none;
-            border-radius: 50px;
-            cursor: pointer;
-            pointer-events: all;
-            transition: all 0.3s ease;
-            box-shadow: 0 5px 20px rgba(0,170,100,0.4);
-            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
-        }
-
-        .btn:hover {
-            transform: scale(1.1);
-            box-shadow: 0 8px 30px rgba(0,170,100,0.6);
-            background: linear-gradient(135deg, #00CC77, #00AACC);
-        }
-
-        .instructions {
-            margin-top: 25px;
-            color: #88BBDD;
-            font-size: 15px;
-            text-align: center;
-            line-height: 1.8;
-            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
-        }
-
-        #final-score {
-            font-size: 36px;
-            color: #FFD700;
-            margin: 15px 0;
-            text-shadow: 0 0 15px rgba(255,215,0,0.5);
-        }
-
-        #final-size {
-            font-size: 20px;
-            color: #00FFAA;
-            margin-bottom: 25px;
-        }
+        .floating-text { position: absolute; pointer-events: none; font-weight: bold; font-size: 18px; animation: floatUp 0.8s ease-out forwards; z-index: 12; text-shadow: 0 0 5px rgba(0,0,0,0.8); }
+        @keyframes floatUp { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-40px) scale(1.2); opacity: 0; } }
     </style>
 </head>
 <body>
-
 <canvas id="gameCanvas"></canvas>
 
 <div id="ui-overlay">
@@ -161,25 +53,48 @@
         <div class="score">🏆 Skor: <span id="scoreVal">0</span></div>
         <div class="level">📏 Level: <span id="levelVal">1</span></div>
         <div>
-            <div style="margin-bottom:5px; font-size:14px;">Ukuran:</div>
-            <div class="size-bar-container">
-                <div class="size-bar" id="sizeBar" style="width: 5%"></div>
-            </div>
+            <div style="margin-bottom:4px; font-size:13px;">Ukuran:</div>
+            <div class="size-bar-container"><div class="size-bar" id="sizeBar" style="width: 5%"></div></div>
         </div>
         <div>🐟 Dimakan: <span id="eatenVal">0</span></div>
+    </div>
+</div>
+
+<div id="joystick-container">
+    <div id="joystick-base"><div id="joystick-knob"></div></div>
+</div>
+
+<div id="settings-btn" onclick="toggleSettings()">⚙️</div>
+<div id="settings-panel">
+    <h3>⚙️ Pengaturan</h3>
+    <div class="setting-row">
+        <span>Kontrol:</span>
+        <button id="ctrl-btn" class="active" onclick="toggleControlMode()">Joystick</button>
+    </div>
+    <div class="setting-row">
+        <span>Sensitivitas:</span>
+        <input type="range" id="sensitivity" min="0.5" max="2" step="0.1" value="1" oninput="updateSettings()">
+    </div>
+    <div class="setting-row">
+        <span>Kesulitan:</span>
+        <button id="diff-btn" onclick="cycleDifficulty()">Normal</button>
+    </div>
+    <div class="setting-row">
+        <span>FPS:</span>
+        <span id="fps-counter" style="color:#00FFAA;">60</span>
     </div>
 </div>
 
 <div id="start-screen">
     <div class="screen-emoji">🐟</div>
     <div class="screen-title">Ikan Makan Ikan</div>
-    <div class="screen-subtitle">Makan yang kecil, hindari yang besar!</div>
-    <button class="btn" id="startBtn">🎮 MULAI MAIN</button>
+    <div class="screen-subtitle">Makan yang kecil, hindari yang besar!<br>Kendalikan ikanmu untuk tumbuh raksasa.</div>
+    <button class="btn" onclick="startGame()">🎮 MULAI MAIN</button>
     <div class="instructions">
-        🖱️ Gerakkan mouse / sentuh layar untuk mengontrol ikan<br>
-        🟢 Makan ikan yang lebih <b>kecil</b> dari ikanmu<br>
-        🔴 Hindari ikan yang lebih <b>besar</b> dari ikanmu<br>
-        📈 Semakin banyak makan, semakin besar ikanmu!
+        🕹️ Gunakan Joystick / Mouse untuk bergerak<br>
+        🟢 Makan ikan <b>lebih kecil</b> → ikanmu membesar<br>
+        🔴 Hindari ikan <b>lebih besar</b> → Game Over!<br>
+        ⚙️ Klik ikon gear untuk ubah kontrol & sensitivitas
     </div>
 </div>
 
@@ -188,596 +103,475 @@
     <div class="screen-title">GAME OVER</div>
     <div id="final-score">Skor: 0</div>
     <div id="final-size">Ukuran Akhir: 1</div>
-    <button class="btn" id="restartBtn">🔄 MAIN LAGI</button>
+    <button class="btn" onclick="startGame()">🔄 MAIN LAGI</button>
 </div>
 
 <script>
-// ============ SETUP CANVAS ============
+// ============ SETUP ============
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
-
-function resizeCanvas() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-}
-resizeCanvas();
-window.addEventListener('resize', resizeCanvas);
+let W, H;
+function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+resize();
+window.addEventListener('resize', resize);
 
 // ============ GAME STATE ============
 let gameRunning = false;
-let score = 0;
-let fishEaten = 0;
+let score = 0, fishEaten = 0, gameTime = 0;
 let playerSize = 20;
-const MAX_SIZE = 200;
-let mouseX = canvas.width / 2;
-let mouseY = canvas.height / 2;
+const MAX_SIZE = 250;
+let shakeAmount = 0;
 
-// ============ PLAYER FISH ============
-const player = {
-    x: canvas.width / 2,
-    y: canvas.height / 2,
-    size: playerSize,
-    speed: 4,
-    color: '#FF6B35',
-    direction: 1, // 1 = right, -1 = left
-    tailPhase: 0,
-    eyePhase: 0
-};
+// Settings
+let controlMode = 'joystick'; // 'joystick' | 'mouse'
+let sensitivity = 1;
+let difficulty = 1; // 0: Easy, 1: Normal, 2: Hard
+const diffNames = ['Easy', 'Normal', 'Hard'];
+const diffMult = [0.7, 1, 1.4];
 
-// ============ ENEMY FISH ============
-let enemies = [];
-const ENEMY_COUNT = 25;
+// Player
+const player = { x: 0, y: 0, size: 20, vx: 0, vy: 0, speed: 0.4, friction: 0.88, maxSpeed: 5, color: '#FF6B35', direction: 1, tailPhase: 0 };
 
-const fishColors = [
-    { body: '#4ECDC4', fin: '#2E8B84', eye: '#fff' },
-    { body: '#A855F7', fin: '#7C3AED', eye: '#fff' },
-    { body: '#F472B6', fin: '#DB2777', eye: '#fff' },
-    { body: '#60A5FA', fin: '#2563EB', eye: '#fff' },
-    { body: '#34D399', fin: '#059669', eye: '#fff' },
-    { body: '#FBBF24', fin: '#D97706', eye: '#fff' },
-    { body: '#F87171', fin: '#DC2626', eye: '#fff' },
-    { body: '#A78BFA', fin: '#7C3AED', eye: '#fff' },
-    { body: '#2DD4BF', fin: '#0D9488', eye: '#fff' },
-    { body: '#FB923C', fin: '#EA580C', eye: '#fff' },
-];
+// Joystick
+const joystick = { active: false, x: 0, y: 0, radius: 50, baseX: 0, baseY: 0, knobX: 0, knobY: 0 };
+const joyContainer = document.getElementById('joystick-container');
+const joyBase = document.getElementById('joystick-base');
+const joyKnob = document.getElementById('joystick-knob');
 
-function randomRange(min, max) {
-    return Math.random() * (max - min) + min;
+// Entities
+let enemies = [], bubbles = [], particles = [], floatingTexts = [];
+let seaweeds = [];
+const ENEMY_BASE_COUNT = 20;
+
+// Mouse
+let mouseX = W/2, mouseY = H/2, mouseDown = false;
+
+// ============ INPUT HANDLING ============
+function initJoystick() {
+    const rect = joyContainer.getBoundingClientRect();
+    joystick.baseX = rect.left + rect.width/2;
+    joystick.baseY = rect.top + rect.height/2;
+
+    joyContainer.addEventListener('touchstart', e => { e.preventDefault(); handleJoyStart(e.touches[0].clientX, e.touches[0].clientY); }, {passive:false});
+    joyContainer.addEventListener('touchmove', e => { e.preventDefault(); handleJoyMove(e.touches[0].clientX, e.touches[0].clientY); }, {passive:false});
+    joyContainer.addEventListener('touchend', e => { e.preventDefault(); handleJoyEnd(); }, {passive:false});
+    
+    joyContainer.addEventListener('mousedown', e => handleJoyStart(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => { if(joystick.active) handleJoyMove(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', e => handleJoyEnd());
 }
 
-function spawnEnemy() {
-    const side = Math.random() < 0.5 ? 'left' : 'right';
-    const sizeVariation = Math.max(5, player.size * randomRange(0.3, 2.5));
-    const size = Math.min(sizeVariation, MAX_SIZE + 50);
-    const y = randomRange(60, canvas.height - 60);
-    const speed = randomRange(0.5, 2.5) * (1 + (canvas.width > 1000 ? 0.3 : 0));
-    const colorSet = fishColors[Math.floor(Math.random() * fishColors.length)];
+function handleJoyStart(cx, cy) {
+    joystick.active = true;
+    joystick.baseX = cx;
+    joystick.baseY = cy;
+    joyBase.style.left = `${cx - 60}px`;
+    joyBase.style.top = `${cy - 60}px`;
+    handleJoyMove(cx, cy);
+}
 
-    const enemy = {
-        x: side === 'left' ? -size * 2 : canvas.width + size * 2,
-        y: y,
-        size: size,
-        speed: side === 'left' ? speed : -speed,
-        direction: side === 'left' ? 1 : -1,
-        bodyColor: colorSet.body,
-        finColor: colorSet.fin,
-        eyeColor: colorSet.eye,
-        tailPhase: Math.random() * Math.PI * 2,
-        tailSpeed: randomRange(2, 5),
-        wobbleY: 0,
-        wobbleSpeed: randomRange(0.5, 2),
-        wobbleAmount: randomRange(0.3, 1.5),
-        alive: true
-    };
+function handleJoyMove(cx, cy) {
+    if (!joystick.active) return;
+    let dx = cx - joystick.baseX, dy = cy - joystick.baseY;
+    let dist = Math.sqrt(dx*dx + dy*dy);
+    let maxDist = joystick.radius;
+    
+    if (dist > maxDist) { dx = (dx/dist)*maxDist; dy = (dy/dist)*maxDist; dist = maxDist; }
+    joystick.x = (dx/maxDist) * sensitivity;
+    joystick.y = (dy/maxDist) * sensitivity;
+    joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+}
 
-    enemies.push(enemy);
+function handleJoyEnd() {
+    if (!joystick.active) return;
+    joystick.active = false;
+    joystick.x = 0; joystick.y = 0;
+    joyKnob.style.transform = 'translate(-50%, -50%)';
+    // Reset base position
+    joyBase.style.left = '0px'; joyBase.style.top = '0px';
+    setTimeout(() => {
+        const rect = joyContainer.getBoundingClientRect();
+        joystick.baseX = rect.left + 60;
+        joystick.baseY = rect.top + 60;
+        joyBase.style.left = `${joystick.baseX - 60}px`;
+        joyBase.style.top = `${joystick.baseY - 60}px`;
+    }, 100);
+}
+
+canvas.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+canvas.addEventListener('mousedown', () => mouseDown = true);
+canvas.addEventListener('mouseup', () => mouseDown = false);
+
+canvas.addEventListener('touchmove', e => { e.preventDefault(); mouseX = e.touches[0].clientX; mouseY = e.touches[0].clientY; }, {passive:false});
+canvas.addEventListener('touchstart', e => { e.preventDefault(); mouseDown = true; mouseX = e.touches[0].clientX; mouseY = e.touches[0].clientY; }, {passive:false});
+
+// ============ SETTINGS ============
+function toggleSettings() {
+    const p = document.getElementById('settings-panel');
+    p.style.display = p.style.display === 'none' || p.style.display === '' ? 'block' : 'none';
+}
+
+function toggleControlMode() {
+    controlMode = controlMode === 'joystick' ? 'mouse' : 'joystick';
+    document.getElementById('ctrl-btn').textContent = controlMode === 'joystick' ? 'Joystick' : 'Mouse';
+    joyContainer.style.opacity = controlMode === 'joystick' ? '1' : '0.3';
+    joyContainer.style.pointerEvents = controlMode === 'joystick' ? 'all' : 'none';
+}
+
+function updateSettings() {
+    sensitivity = parseFloat(document.getElementById('sensitivity').value);
+}
+
+function cycleDifficulty() {
+    difficulty = (difficulty + 1) % 3;
+    document.getElementById('diff-btn').textContent = diffNames[difficulty];
+    document.getElementById('diff-btn').style.background = difficulty === 1 ? '#00CC66' : '#0088AA';
+}
+
+// ============ ENTITY SPAWNING ============
+const fishColors = [
+    {b:'#4ECDC4',f:'#2E8B84'}, {b:'#A855F7',f:'#7C3AED'}, {b:'#F472B6',f:'#DB2777'},
+    {b:'#60A5FA',f:'#2563EB'}, {b:'#34D399',f:'#059669'}, {b:'#FBBF24',f:'#D97706'},
+    {b:'#F87171',f:'#DC2626'}, {b:'#A78BFA',f:'#7C3AED'}, {b:'#2DD4BF',f:'#0D9488'}
+];
+
+function spawnEnemy(forceX, forceY) {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const sizeMult = 0.4 + Math.random() * 2.1;
+    const size = Math.min(Math.max(10, playerSize * sizeMult), MAX_SIZE + 40);
+    const baseSpeed = (1.2 + Math.random() * 1.8) * diffMult[difficulty];
+    const y = Math.random() * (H - 120) + 80;
+    const x = forceX !== undefined ? forceX : (side === 1 ? -size*2 : W + size*2);
+    
+    enemies.push({
+        x, y, size, speed: baseSpeed * side, direction: side,
+        bodyColor: fishColors[Math.floor(Math.random()*fishColors.length)].b,
+        finColor: fishColors[Math.floor(Math.random()*fishColors.length)].f,
+        tailPhase: Math.random()*Math.PI*2, tailSpeed: 2+Math.random()*3,
+        wobbleY: 0, wobbleS: 0.5+Math.random()*2, wobbleA: 0.3+Math.random()*1.2,
+        wanderPhase: Math.random()*Math.PI*2, wanderSpeed: 0.01+Math.random()*0.02,
+        alive: true, type: Math.random() > 0.7 ? 'chaser' : 'wanderer'
+    });
 }
 
 function initEnemies() {
     enemies = [];
-    for (let i = 0; i < ENEMY_COUNT; i++) {
-        spawnEnemy();
-        // Spread them across the screen
-        enemies[i].x = randomRange(100, canvas.width - 100);
-    }
+    for(let i=0; i<ENEMY_BASE_COUNT; i++) spawnEnemy();
 }
-
-// ============ BUBBLES ============
-let bubbles = [];
-
-function spawnBubble() {
-    bubbles.push({
-        x: randomRange(0, canvas.width),
-        y: canvas.height + 10,
-        size: randomRange(3, 12),
-        speed: randomRange(0.5, 2),
-        wobble: randomRange(0, Math.PI * 2),
-        wobbleSpeed: randomRange(1, 3),
-        opacity: randomRange(0.2, 0.6)
-    });
-}
-
-// ============ PARTICLES (eat effect) ============
-let particles = [];
-
-function spawnEatParticles(x, y, color, size) {
-    for (let i = 0; i < 12; i++) {
-        const angle = (Math.PI * 2 / 12) * i;
-        particles.push({
-            x: x,
-            y: y,
-            vx: Math.cos(angle) * randomRange(1, 4),
-            vy: Math.sin(angle) * randomRange(1, 4),
-            size: randomRange(2, size * 0.3),
-            color: color,
-            life: 1,
-            decay: randomRange(0.02, 0.05)
-        });
-    }
-}
-
-// ============ SEAWEED ============
-let seaweeds = [];
 
 function initSeaweeds() {
     seaweeds = [];
-    const count = Math.floor(canvas.width / 80);
-    for (let i = 0; i < count; i++) {
-        seaweeds.push({
-            x: randomRange(30, canvas.width - 30),
-            height: randomRange(60, 150),
-            segments: Math.floor(randomRange(5, 10)),
-            phase: randomRange(0, Math.PI * 2),
-            color: `hsl(${randomRange(100, 160)}, ${randomRange(50, 80)}%, ${randomRange(25, 45)}%)`
-        });
+    for(let i=0; i<12; i++) seaweeds.push({
+        x: Math.random()*W, h: 60+Math.random()*120, seg: 5+Math.floor(Math.random()*5),
+        phase: Math.random()*Math.PI*2, col: `hsl(${100+Math.random()*60}, ${50+Math.random()*30}%, ${25+Math.random()*20}%)`
+    });
+}
+
+// ============ GAME LOGIC ============
+function startGame() {
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('gameover-screen').style.display = 'none';
+    
+    player.x = W/2; player.y = H/2; player.vx = 0; player.vy = 0;
+    playerSize = 20; score = 0; fishEaten = 0; gameTime = 0; shakeAmount = 0;
+    bubbles = []; particles = []; floatingTexts = [];
+    
+    initEnemies(); initSeaweeds(); initJoystick();
+    gameRunning = true;
+}
+
+function gameOver() {
+    gameRunning = false;
+    shakeAmount = 20;
+    spawnParticles(player.x, player.y, '#FF6B35', 20);
+    setTimeout(() => {
+        document.getElementById('gameover-screen').style.display = 'flex';
+        document.getElementById('final-score').textContent = `🏆 Skor: ${score.toLocaleString()}`;
+        document.getElementById('final-size').textContent = `📏 Level ${Math.floor(playerSize/15)+1} | 🐟 Dimakan: ${fishEaten}`;
+    }, 600);
+}
+
+function spawnParticles(x, y, col, count) {
+    for(let i=0; i<count; i++) {
+        const a = Math.random()*Math.PI*2;
+        const s = 1+Math.random()*4;
+        particles.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, size: 2+Math.random()*4, color: col, life: 1, decay: 0.02+Math.random()*0.03 });
     }
 }
 
-// ============ DRAW FUNCTIONS ============
-
-function drawBackground() {
-    // Ocean gradient
-    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    grad.addColorStop(0, '#001833');
-    grad.addColorStop(0.3, '#003366');
-    grad.addColorStop(0.7, '#004477');
-    grad.addColorStop(1, '#002244');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Light rays from top
-    ctx.save();
-    for (let i = 0; i < 5; i++) {
-        const x = canvas.width * (0.15 + i * 0.18);
-        ctx.beginPath();
-        ctx.moveTo(x - 30, 0);
-        ctx.lineTo(x + 80, canvas.height);
-        ctx.lineTo(x - 80, canvas.height);
-        ctx.lineTo(x + 30, 0);
-        ctx.closePath();
-        ctx.fillStyle = `rgba(100, 200, 255, ${0.02 + Math.sin(Date.now() * 0.001 + i) * 0.01})`;
-        ctx.fill();
-    }
-    ctx.restore();
-
-    // Sandy bottom
-    const sandGrad = ctx.createLinearGradient(0, canvas.height - 40, 0, canvas.height);
-    sandGrad.addColorStop(0, 'rgba(194, 154, 86, 0)');
-    sandGrad.addColorStop(1, 'rgba(194, 154, 86, 0.3)');
-    ctx.fillStyle = sandGrad;
-    ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
+function addFloatingText(x, y, text, color) {
+    const el = document.createElement('div');
+    el.className = 'floating-text';
+    el.style.left = `${x}px`; el.style.top = `${y}px`; el.style.color = color;
+    el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 800);
 }
 
-function drawSeaweed(seaweed, time) {
-    ctx.beginPath();
-    ctx.moveTo(seaweed.x, canvas.height);
-
-    for (let i = 1; i <= seaweed.segments; i++) {
-        const t = i / seaweed.segments;
-        const sway = Math.sin(time * 0.002 + seaweed.phase + i * 0.5) * (8 * t);
-        const x = seaweed.x + sway;
-        const y = canvas.height - seaweed.height * t;
-        ctx.lineTo(x, y);
-    }
-
-    ctx.strokeStyle = seaweed.color;
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-
-    // Leaf blobs
-    for (let i = 1; i <= seaweed.segments; i += 2) {
-        const t = i / seaweed.segments;
-        const sway = Math.sin(time * 0.002 + seaweed.phase + i * 0.5) * (8 * t);
-        const x = seaweed.x + sway;
-        const y = canvas.height - seaweed.height * t;
-
-        ctx.beginPath();
-        ctx.ellipse(x, y, 6 + t * 4, 3 + t * 2, sway * 0.1, 0, Math.PI * 2);
-        ctx.fillStyle = seaweed.color;
-        ctx.fill();
-    }
-}
-
-function drawBubble(bubble) {
-    ctx.beginPath();
-    ctx.arc(bubble.x, bubble.y, bubble.size, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(150, 220, 255, ${bubble.opacity})`;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // Highlight
-    ctx.beginPath();
-    ctx.arc(bubble.x - bubble.size * 0.3, bubble.y - bubble.size * 0.3, bubble.size * 0.25, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255, 255, 255, ${bubble.opacity * 0.5})`;
-    ctx.fill();
-}
-
-function drawFish(x, y, size, direction, bodyColor, finColor, tailPhase, isPlayer) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(direction, 1);
-
-    const s = size;
-
-    // Shadow
-    ctx.beginPath();
-    ctx.ellipse(0, s * 0.3, s * 0.9, s * 0.2, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0,0,0,0.15)';
-    ctx.fill();
-
-    // Tail
-    const tailWag = Math.sin(tailPhase) * 0.4;
-    ctx.beginPath();
-    ctx.moveTo(-s * 0.6, 0);
-    ctx.quadraticCurveTo(-s * 0.9, -s * 0.5 + tailWag * s * 0.3, -s * 1.1, -s * 0.6 + tailWag * s * 0.4);
-    ctx.lineTo(-s * 1.0, 0 + tailWag * s * 0.2);
-    ctx.lineTo(-s * 1.1, s * 0.6 + tailWag * s * 0.4);
-    ctx.quadraticCurveTo(-s * 0.9, s * 0.5 + tailWag * s * 0.3, -s * 0.6, 0);
-    ctx.fillStyle = finColor;
-    ctx.fill();
-
-    // Body
-    ctx.beginPath();
-    ctx.ellipse(0, 0, s, s * 0.55, 0, 0, Math.PI * 2);
-    ctx.fillStyle = bodyColor;
-    ctx.fill();
-
-    // Body shine
-    ctx.beginPath();
-    ctx.ellipse(0, -s * 0.15, s * 0.7, s * 0.25, -0.2, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.15)';
-    ctx.fill();
-
-    // Top fin
-    ctx.beginPath();
-    ctx.moveTo(s * 0.1, -s * 0.45);
-    ctx.quadraticCurveTo(s * 0.3, -s * 0.8 + Math.sin(tailPhase * 0.5) * s * 0.1, s * 0.5, -s * 0.4);
-    ctx.lineTo(s * 0.3, -s * 0.4);
-    ctx.fillStyle = finColor;
-    ctx.fill();
-
-    // Bottom fin
-    ctx.beginPath();
-    ctx.moveTo(s * 0.1, s * 0.4);
-    ctx.quadraticCurveTo(s * 0.25, s * 0.65, s * 0.4, s * 0.4);
-    ctx.fillStyle = finColor;
-    ctx.fill();
-
-    // Side fin
-    ctx.beginPath();
-    ctx.moveTo(s * 0.2, s * 0.1);
-    ctx.quadraticCurveTo(s * 0.1, s * 0.4 + Math.sin(tailPhase) * s * 0.05, s * 0.35, s * 0.3);
-    ctx.fillStyle = finColor;
-    ctx.fill();
-
-    // Eye (white)
-    ctx.beginPath();
-    ctx.arc(s * 0.45, -s * 0.1, s * 0.2, 0, Math.PI * 2);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fill();
-
-    // Eye (pupil)
-    ctx.beginPath();
-    ctx.arc(s * 0.5, -s * 0.1, s * 0.1, 0, Math.PI * 2);
-    ctx.fillStyle = '#111111';
-    ctx.fill();
-
-    // Eye shine
-    ctx.beginPath();
-    ctx.arc(s * 0.53, -s * 0.15, s * 0.04, 0, Math.PI * 2);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fill();
-
-    // Mouth
-    ctx.beginPath();
-    ctx.arc(s * 0.85, s * 0.05, s * 0.1, -0.3, 0.3);
-    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
-    ctx.lineWidth = s * 0.04;
-    ctx.stroke();
-
-    // Scales pattern
-    if (s > 25) {
-        for (let i = -2; i <= 2; i++) {
-            for (let j = -1; j <= 1; j++) {
-                ctx.beginPath();
-                ctx.arc(i * s * 0.25, j * s * 0.2, s * 0.12, 0, Math.PI * 2);
-                ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-                ctx.lineWidth = 1;
-                ctx.stroke();
-            }
+// ============ UPDATE ============
+function updatePlayer(dt) {
+    let tx = 0, ty = 0;
+    if (controlMode === 'joystick') {
+        tx = joystick.x * player.maxSpeed;
+        ty = joystick.y * player.maxSpeed;
+    } else if (mouseDown) {
+        const dx = mouseX - player.x, dy = mouseY - player.y;
+        const dist = Math.sqrt(dx*dx+dy*dy);
+        if (dist > 5) {
+            const spd = Math.min(player.maxSpeed, dist * 0.05);
+            tx = (dx/dist) * spd;
+            ty = (dy/dist) * spd;
         }
     }
 
-    // Player crown indicator
-    if (isPlayer) {
-        ctx.save();
-        ctx.scale(direction, 1);
-        // Glow
-        ctx.beginPath();
-        ctx.arc(0, 0, s * 1.3, 0, Math.PI * 2);
-        const glowGrad = ctx.createRadialGradient(0, 0, s * 0.8, 0, 0, s * 1.3);
-        glowGrad.addColorStop(0, 'rgba(255, 200, 50, 0)');
-        glowGrad.addColorStop(1, `rgba(255, 200, 50, ${0.1 + Math.sin(Date.now() * 0.005) * 0.05})`);
-        ctx.fillStyle = glowGrad;
-        ctx.fill();
-        ctx.restore();
-    }
+    player.vx += tx * player.speed;
+    player.vy += ty * player.speed;
+    player.vx *= player.friction;
+    player.vy *= player.friction;
+    
+    player.x += player.vx;
+    player.y += player.vy;
 
-    ctx.restore();
-}
-
-function drawParticle(p) {
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
-    ctx.fillStyle = p.color;
-    ctx.globalAlpha = p.life;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-}
-
-// ============ UPDATE FUNCTIONS ============
-
-function updatePlayer(dt) {
-    const dx = mouseX - player.x;
-    const dy = mouseY - player.y;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-
-    if (dist > 5) {
-        const moveSpeed = Math.min(player.speed + player.size * 0.02, 8);
-        player.x += (dx / dist) * moveSpeed;
-        player.y += (dy / dist) * moveSpeed;
-    }
+    // Bounds
+    player.x = Math.max(player.size, Math.min(W-player.size, player.x));
+    player.y = Math.max(player.size+40, Math.min(H-player.size, player.y));
 
     // Direction
-    if (dx > 5) player.direction = 1;
-    else if (dx < -5) player.direction = -1;
-
-    // Keep in bounds
-    player.x = Math.max(player.size, Math.min(canvas.width - player.size, player.x));
-    player.y = Math.max(player.size + 50, Math.min(canvas.height - player.size, player.y));
-
-    player.tailPhase += 0.15;
+    if (Math.abs(player.vx) > 0.2) player.direction = player.vx > 0 ? 1 : -1;
+    player.tailPhase += Math.sqrt(player.vx*player.vx + player.vy*player.vy) * 0.15;
     player.size = playerSize;
 }
 
 function updateEnemies(dt) {
+    gameTime += dt;
+    const difficultyScale = 1 + (gameTime / 100000) * 0.3 * diffMult[difficulty];
+
+    // Spawn maintenance
+    while (enemies.length < ENEMY_BASE_COUNT * difficultyScale) spawnEnemy();
+
     for (let i = enemies.length - 1; i >= 0; i--) {
         const e = enemies[i];
-        e.x += e.speed;
-        e.tailPhase += 0.05 + e.tailSpeed * 0.02;
-        e.wobbleY += e.wobbleSpeed * 0.02;
-        e.y += Math.sin(e.wobbleY) * e.wobbleAmount;
+        e.tailPhase += e.tailSpeed * 0.03;
+        e.wobbleY += e.wobbleS * 0.02;
+        e.wanderPhase += e.wanderSpeed;
 
-        // Remove if off screen
-        if ((e.direction === 1 && e.x > canvas.width + e.size * 3) ||
-            (e.direction === -1 && e.x < -e.size * 3)) {
+        // Movement
+        let vy = Math.sin(e.wobbleY) * e.wobbleA;
+        let vx = e.speed * difficultyScale;
+
+        // Chaser AI: if larger than player and within range, slightly steer toward player
+        if (e.type === 'chaser' && e.size > playerSize * 1.2) {
+            const dx = player.x - e.x, dy = player.y - e.y;
+            const dist = Math.sqrt(dx*dx+dy*dy);
+            if (dist < 300) {
+                vx += (dx/dist) * 0.3;
+                vy += (dy/dist) * 0.15;
+            }
+        }
+
+        e.x += vx;
+        e.y += vy;
+
+        // Remove offscreen
+        if ((e.direction===1 && e.x > W+e.size*3) || (e.direction===-1 && e.x < -e.size*3)) {
             enemies.splice(i, 1);
             spawnEnemy();
             continue;
         }
 
-        // Collision with player
-        const dx = player.x - e.x;
-        const dy = player.y - e.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        const collisionDist = (player.size + e.size) * 0.6;
+        // Collision
+        const dx = player.x - e.x, dy = player.y - e.y;
+        const dist = Math.sqrt(dx*dx+dy*dy);
+        const collDist = (player.size + e.size) * 0.55;
 
-        if (dist < collisionDist) {
-            if (player.size >= e.size * 0.85) {
-                // Player eats enemy
-                playerSize = Math.min(playerSize + e.size * 0.15, MAX_SIZE);
-                score += Math.floor(e.size * 2);
+        if (dist < collDist) {
+            if (playerSize >= e.size * 0.85) {
+                // Eat
+                playerSize = Math.min(playerSize + e.size * 0.12, MAX_SIZE);
+                score += Math.floor(e.size * 2.5);
                 fishEaten++;
-                spawnEatParticles(e.x, e.y, e.bodyColor, e.size);
-
-                // Remove enemy and spawn new one
+                spawnParticles(e.x, e.y, e.bodyColor, 8);
+                addFloatingText(e.x, e.y - 20, `+${Math.floor(e.size*2.5)}`, '#FFD700');
                 enemies.splice(i, 1);
                 spawnEnemy();
             } else {
-                // Enemy eats player
-                gameOver();
-                return;
+                gameOver(); return;
             }
         }
     }
 }
 
 function updateBubbles() {
-    if (Math.random() < 0.05) spawnBubble();
-
-    for (let i = bubbles.length - 1; i >= 0; i--) {
+    if (Math.random() < 0.04) {
+        bubbles.push({ x: Math.random()*W, y: H+10, s: 3+Math.random()*8, spd: 0.5+Math.random()*1.5, wob: Math.random()*Math.PI*2, op: 0.2+Math.random()*0.4 });
+    }
+    for (let i = bubbles.length-1; i >= 0; i--) {
         const b = bubbles[i];
-        b.y -= b.speed;
-        b.wobble += b.wobbleSpeed * 0.02;
-        b.x += Math.sin(b.wobble) * 0.5;
-
-        if (b.y < -20) {
-            bubbles.splice(i, 1);
-        }
+        b.y -= b.spd; b.wob += 0.02; b.x += Math.sin(b.wob)*0.4;
+        if (b.y < -20) bubbles.splice(i, 1);
     }
 }
 
 function updateParticles() {
-    for (let i = particles.length - 1; i >= 0; i--) {
+    for (let i = particles.length-1; i >= 0; i--) {
         const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.life -= p.decay;
-
-        if (p.life <= 0) {
-            particles.splice(i, 1);
-        }
+        p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.life -= p.decay;
+        if (p.life <= 0) particles.splice(i, 1);
     }
 }
 
-function updateHUD() {
-    document.getElementById('scoreVal').textContent = score.toLocaleString();
-    document.getElementById('eatenVal').textContent = fishEaten;
+// ============ DRAW ============
+function drawFish(x, y, size, dir, body, fin, tail, isPlayer) {
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(dir, 1);
+    const s = size;
 
-    const level = Math.floor(playerSize / 15) + 1;
-    document.getElementById('levelVal').textContent = level;
+    // Shadow
+    ctx.beginPath(); ctx.ellipse(0, s*0.25, s*0.8, s*0.15, 0, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fill();
 
-    const sizePercent = Math.min((playerSize / MAX_SIZE) * 100, 100);
-    document.getElementById('sizeBar').style.width = sizePercent + '%';
+    // Tail
+    const tw = Math.sin(tail)*0.35;
+    ctx.beginPath(); ctx.moveTo(-s*0.6, 0);
+    ctx.quadraticCurveTo(-s*0.9, -s*0.45+tw*s*0.3, -s*1.1, -s*0.55+tw*s*0.4);
+    ctx.lineTo(-s*0.95, tw*s*0.15); ctx.lineTo(-s*1.1, s*0.55+tw*s*0.4);
+    ctx.quadraticCurveTo(-s*0.9, s*0.45+tw*s*0.3, -s*0.6, 0);
+    ctx.fillStyle = fin; ctx.fill();
+
+    // Body
+    ctx.beginPath(); ctx.ellipse(0, 0, s, s*0.5, 0, 0, Math.PI*2);
+    ctx.fillStyle = body; ctx.fill();
+    
+    // Shine
+    ctx.beginPath(); ctx.ellipse(0, -s*0.1, s*0.6, s*0.2, -0.15, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fill();
+
+    // Fins
+    ctx.beginPath(); ctx.moveTo(s*0.1, -s*0.4); ctx.quadraticCurveTo(s*0.3, -s*0.7+Math.sin(tail*0.4)*s*0.08, s*0.45, -s*0.35);
+    ctx.lineTo(s*0.25, -s*0.35); ctx.fillStyle = fin; ctx.fill();
+
+    ctx.beginPath(); ctx.moveTo(s*0.15, s*0.35); ctx.quadraticCurveTo(s*0.3, s*0.55, s*0.4, s*0.35); ctx.fill();
+
+    // Eye
+    ctx.beginPath(); ctx.arc(s*0.4, -s*0.08, s*0.18, 0, Math.PI*2); ctx.fillStyle = '#FFF'; ctx.fill();
+    ctx.beginPath(); ctx.arc(s*0.45, -s*0.08, s*0.09, 0, Math.PI*2); ctx.fillStyle = '#111'; ctx.fill();
+    ctx.beginPath(); ctx.arc(s*0.48, -s*0.12, s*0.03, 0, Math.PI*2); ctx.fillStyle = '#FFF'; ctx.fill();
+
+    // Mouth
+    ctx.beginPath(); ctx.arc(s*0.8, s*0.05, s*0.08, -0.2, 0.2);
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+    if (isPlayer) {
+        ctx.beginPath(); ctx.arc(0, 0, s*1.4, 0, Math.PI*2);
+        const g = ctx.createRadialGradient(0,0,s,0,0,s*1.4);
+        g.addColorStop(0, 'rgba(255,200,50,0)'); g.addColorStop(1, `rgba(255,200,50,${0.1+Math.sin(Date.now()*0.004)*0.05})`);
+        ctx.fillStyle = g; ctx.fill();
+    }
+    ctx.restore();
 }
 
-// ============ GAME FLOW ============
+function drawBackground() {
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0, '#001833'); g.addColorStop(0.4, '#003366'); g.addColorStop(1, '#002244');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
 
-function startGame() {
-    document.getElementById('start-screen').style.display = 'none';
-    document.getElementById('gameover-screen').style.display = 'none';
+    // Light rays
+    ctx.save();
+    for(let i=0; i<4; i++) {
+        const x = W*(0.2+i*0.2);
+        ctx.beginPath(); ctx.moveTo(x-20,0); ctx.lineTo(x+60,H); ctx.lineTo(x-60,H); ctx.lineTo(x+20,0);
+        ctx.fillStyle = `rgba(80,180,255,${0.015+Math.sin(Date.now()*0.0008+i)*0.008})`; ctx.fill();
+    }
+    ctx.restore();
 
-    player.x = canvas.width / 2;
-    player.y = canvas.height / 2;
-    playerSize = 20;
-    player.speed = 4;
-    score = 0;
-    fishEaten = 0;
-    mouseX = canvas.width / 2;
-    mouseY = canvas.height / 2;
-    bubbles = [];
-    particles = [];
-
-    initEnemies();
-    initSeaweeds();
-
-    gameRunning = true;
+    // Sand
+    ctx.fillStyle = 'rgba(194,154,86,0.2)';
+    ctx.beginPath(); ctx.moveTo(0,H); ctx.lineTo(0,H-30);
+    for(let i=0; i<=W; i+=40) ctx.quadraticCurveTo(i+20, H-35-Math.sin(i*0.05+Date.now()*0.001)*3, i+40, H-30);
+    ctx.lineTo(W,H); ctx.fill();
 }
 
-function gameOver() {
-    gameRunning = false;
-    spawnEatParticles(player.x, player.y, '#FF6B35', player.size);
-
-    document.getElementById('gameover-screen').style.display = 'flex';
-    document.getElementById('final-score').textContent = `🏆 Skor: ${score.toLocaleString()}`;
-    document.getElementById('final-size').textContent = `📏 Ukuran Akhir: ${Math.floor(playerSize)} (Level ${Math.floor(playerSize / 15) + 1}) | 🐟 Dimakan: ${fishEaten}`;
+function drawSeaweed(sw, t) {
+    ctx.beginPath(); ctx.moveTo(sw.x, H);
+    for(let i=1; i<=sw.seg; i++) {
+        const p = i/sw.seg; ctx.lineTo(sw.x + Math.sin(t*0.0015+sw.phase+i*0.4)*(6*p), H - sw.h*p);
+    }
+    ctx.strokeStyle = sw.col; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke();
 }
 
-// ============ INPUT ============
+function drawBubble(b) {
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.s, 0, Math.PI*2);
+    ctx.strokeStyle = `rgba(150,220,255,${b.op})`; ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.arc(b.x-b.s*0.3, b.y-b.s*0.3, b.s*0.25, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(255,255,255,${b.op*0.6})`; ctx.fill();
+}
 
-canvas.addEventListener('mousemove', (e) => {
-    mouseX = e.clientX;
-    mouseY = e.clientY;
-});
+// ============ LOOP ============
+let lastTime = performance.now(), fps = 60, frameCount = 0, fpsTime = 0;
 
-canvas.addEventListener('touchmove', (e) => {
-    e.preventDefault();
-    mouseX = e.touches[0].clientX;
-    mouseY = e.touches[0].clientY;
-}, { passive: false });
+function loop(ts) {
+    const dt = Math.min(ts - lastTime, 32);
+    lastTime = ts;
 
-canvas.addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    mouseX = e.touches[0].clientX;
-    mouseY = e.touches[0].clientY;
-}, { passive: false });
+    // FPS counter
+    frameCount++; fpsTime += dt;
+    if(fpsTime >= 1000) { document.getElementById('fps-counter').textContent = frameCount; frameCount=0; fpsTime=0; }
 
-document.getElementById('startBtn').addEventListener('click', startGame);
-document.getElementById('restartBtn').addEventListener('click', startGame);
+    // Screen shake
+    let sx = 0, sy = 0;
+    if(shakeAmount > 0) { sx = (Math.random()-0.5)*shakeAmount; sy = (Math.random()-0.5)*shakeAmount; shakeAmount *= 0.9; if(shakeAmount < 0.5) shakeAmount = 0; }
 
-// ============ MAIN LOOP ============
-
-let lastTime = 0;
-
-function gameLoop(timestamp) {
-    const dt = timestamp - lastTime;
-    lastTime = timestamp;
-
+    ctx.save(); ctx.translate(sx, sy);
     drawBackground();
 
     // Seaweeds
-    for (const sw of seaweeds) {
-        drawSeaweed(sw, timestamp);
-    }
+    for(const sw of seaweeds) drawSeaweed(sw, ts);
 
     // Bubbles
-    updateBubbles();
-    for (const b of bubbles) {
-        drawBubble(b);
-    }
+    updateBubbles(); for(const b of bubbles) drawBubble(b);
 
-    if (gameRunning) {
-        updatePlayer(dt);
-        updateEnemies(dt);
-        updateParticles();
-        updateHUD();
+    if(gameRunning) {
+        updatePlayer(dt); updateEnemies(dt); updateParticles();
+
+        // HUD
+        document.getElementById('scoreVal').textContent = score.toLocaleString();
+        document.getElementById('levelVal').textContent = Math.floor(playerSize/15)+1;
+        document.getElementById('eatenVal').textContent = fishEaten;
+        document.getElementById('sizeBar').style.width = `${Math.min(playerSize/MAX_SIZE*100, 100)}%`;
 
         // Draw enemies
-        for (const e of enemies) {
-            const isEdible = player.size >= e.size * 0.85;
-
-            // Danger indicator for bigger fish
-            if (!isEdible && Math.abs(player.x - e.x) < 300 && Math.abs(player.y - e.y) < 200) {
-                ctx.beginPath();
-                ctx.arc(e.x, e.y, e.size * 1.5, 0, Math.PI * 2);
-                ctx.strokeStyle = `rgba(255, 50, 50, ${0.15 + Math.sin(timestamp * 0.008) * 0.1})`;
-                ctx.lineWidth = 2;
-                ctx.stroke();
+        for(const e of enemies) {
+            const edible = playerSize >= e.size * 0.85;
+            if(!edible && Math.abs(player.x-e.x)<250 && Math.abs(player.y-e.y)<180) {
+                ctx.beginPath(); ctx.arc(e.x, e.y, e.size*1.6, 0, Math.PI*2);
+                ctx.strokeStyle = `rgba(255,60,60,${0.12+Math.sin(ts*0.006)*0.08})`; ctx.lineWidth = 2; ctx.stroke();
             }
-
-            drawFish(
-                e.x, e.y, e.size, e.direction,
-                e.bodyColor, e.finColor, e.tailPhase, false
-            );
-
-            // Size indicator (tiny bar above fish)
-            if (player.size > 30) {
-                const barWidth = e.size * 1.2;
-                const barX = e.x - barWidth / 2;
-                const barY = e.y - e.size - 10;
-
-                ctx.fillStyle = 'rgba(0,0,0,0.3)';
-                ctx.fillRect(barX - 1, barY - 1, barWidth + 2, 4);
-
-                if (isEdible) {
-                    ctx.fillStyle = '#00FF88';
-                } else {
-                    ctx.fillStyle = '#FF4444';
-                }
-                ctx.fillRect(barX, barY, barWidth * (e.size / player.size), 2);
+            drawFish(e.x, e.y, e.size, e.direction, e.bodyColor, e.finColor, e.tailPhase, false);
+            
+            // Size indicator
+            if(playerSize > 25) {
+                const bw = e.size*1.1; ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(e.x-bw/2, e.y-e.size-12, bw, 3);
+                ctx.fillStyle = edible ? '#00FF88' : '#FF4444';
+                ctx.fillRect(e.x-bw/2, e.y-e.size-12, bw * Math.min(e.size/playerSize, 1), 3);
             }
         }
 
-        // Draw player
-        drawFish(
-            player.x, player.y, player.size, player.direction,
-            player.color, '#CC4400', player.tailPhase, true
-        );
+        drawFish(player.x, player.y, player.size, player.direction, player.color, '#CC4400', player.tailPhase, true);
     }
 
-    // Particles (always draw)
-    for (const p of particles) {
-        drawParticle(p);
+    // Particles
+    for(const p of particles) {
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size*p.life, 0, Math.PI*2);
+        ctx.fillStyle = p.color; ctx.globalAlpha = p.life; ctx.fill(); ctx.globalAlpha = 1;
     }
 
-    requestAnimationFrame(gameLoop);
+    ctx.restore();
+    requestAnimationFrame(loop);
 }
 
 // Init
 initSeaweeds();
-requestAnimationFrame(gameLoop);
-
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
